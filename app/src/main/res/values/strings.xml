@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">DopamineDetox</string>
+    <string name="accessibility_service_description">Dopamine Detox service to monitor app usage.</string>
 </resources>

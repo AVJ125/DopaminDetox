@@ -16,7 +16,7 @@ class AppAdapter(
 ) : RecyclerView.Adapter<AppAdapter.AppViewHolder>() {
 
     private val sharedPreferences: SharedPreferences =
-        context.getSharedPreferences("DetoxPrefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences("detox_prefs", Context.MODE_PRIVATE)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AppViewHolder {
         val view = LayoutInflater.from(context).inflate(R.layout.item_app, parent, false)
