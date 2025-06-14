@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<fragment
+    android:id="@+id/settingsFragment"
+    android:name="com.aniketjoshi.dopaminedetox.SettingsFragment"
+    android:label="Settings" >
+    <action
+        android:id="@+id/action_settingsFragment_to_appSelectionFragment"
+        app:destination="@id/appSelectionFragment" />
+</fragment>
+
+<fragment
+android:id="@+id/appSelectionFragment"
+android:name="com.aniketjoshi.dopaminedetox.AppSelectionFragment"
+android:label="App Selection" />
