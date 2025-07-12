@@ -1,19 +1,13 @@
 package com.aniketjoshi.dopaminedetox
 
-import android.app.*
-import android.app.usage.UsageStats
-import android.app.usage.UsageStatsManager
-import android.content.Context
-import android.content.Intent
-import android.os.*
-import android.util.Log
-import androidx.core.app.NotificationCompat
-import android.content.pm.ServiceInfo
-import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE
+import android.app.* import android.app.usage.UsageStats import android.app.usage.UsageStatsManager import android.content.Context import android.content.Intent import android.os.* import android.util.Log import androidx.core.app.NotificationCompat
 
 class AppMonitorService : Service() {
 
     private var isRunning = true
+    private var currentDetoxApp: String? = null
+    private var lastInteractionTime: Long = 0
+    private val DETOX_TIMEOUT_MS = 20000L
 
     companion object {
         var lastPackageName: String? = null
@@ -39,6 +33,17 @@ class AppMonitorService : Service() {
         return START_STICKY
     }
 
+    fun updateUsageStats(context: Context, packageName: String, didClose: Boolean) {
+        val sharedPrefs = context.getSharedPreferences("usage_stats", Context.MODE_PRIVATE)
+        val total = sharedPrefs.getInt("${packageName}_total", 0) + 1
+        val closed = sharedPrefs.getInt("${packageName}_closed", 0) + if (didClose) 1 else 0
+
+        sharedPrefs.edit()
+            .putInt("${packageName}_total", total)
+            .putInt("${packageName}_closed", closed)
+            .apply()
+    }
+
     private fun checkForegroundApp() {
         val usageStatsManager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val endTime = System.currentTimeMillis()
@@ -59,18 +64,40 @@ class AppMonitorService : Service() {
         Log.d("AppMonitor", "Current foreground app: $currentPackageName")
         Log.d("AppMonitor", "Last foreground app: $lastPackageName")
 
+        // Check if user exited detox app without continuing
+
+
         if (currentPackageName != null && currentPackageName != lastPackageName) {
+            if (currentDetoxApp != null && currentDetoxApp != currentPackageName) {
+                val timeSinceShown = System.currentTimeMillis() - lastInteractionTime
+                if (timeSinceShown < DETOX_TIMEOUT_MS) {
+                    Log.d("AppMonitor", "User exited $currentDetoxApp early — counted as win")
+                    val app = AppMonitorService.lastPackageName
+                    if (app != null) {
+                        Log.d("APPMONITOR","FUCK SAKE MAN COME ONE")
+                        updateUsageStats(this, app, didClose = true)
+                    }
+                }
+
+
+                currentDetoxApp = null
+            }
+
             lastPackageName = currentPackageName
 
             if (Utils.isDetoxApp(this, currentPackageName)) {
                 Log.d("AppMonitor", "Blocking app: $currentPackageName")
+                currentDetoxApp = currentPackageName
+                lastInteractionTime = System.currentTimeMillis()
+
+
                 Handler(Looper.getMainLooper()).post {
                     OverlayBlocker.showOverlay(applicationContext)
                 }
             } else {
                 Log.d("AppMonitor", "Allowed app: $currentPackageName — removing overlay.")
                 Handler(Looper.getMainLooper()).post {
-                    OverlayBlocker.removeOverlay(applicationContext)
+                    OverlayBlocker.removeOverlay(applicationContext) // <- now handles win logic inside
                     lastPackageName = null
                 }
             }
@@ -78,7 +105,6 @@ class AppMonitorService : Service() {
     }
 
     private fun startForegroundWithNotification() {
-        // Create notification channel
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
@@ -91,15 +117,12 @@ class AppMonitorService : Service() {
             manager.createNotificationChannel(channel)
         }
 
-        // Create notification
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Dopamine Detox is Active")
             .setContentText("Monitoring your focus in the background...")
             .setOngoing(true)
             .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForeground(NOTIFICATION_ID, notification)
-        }
+        startForeground(NOTIFICATION_ID, notification)
     }
 
     override fun onDestroy() {
@@ -109,4 +132,6 @@ class AppMonitorService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
 }
+

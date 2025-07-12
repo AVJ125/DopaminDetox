@@ -68,6 +68,8 @@ object OverlayBlocker {
         }.start()
 
         closeBtn.setOnClickListener {
+
+
             val homeIntent = Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_HOME)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -77,6 +79,11 @@ object OverlayBlocker {
         }
 
         continueBtn.setOnClickListener {
+            val app = AppMonitorService.lastPackageName
+            if (app!=null){
+                AppMonitorService().updateUsageStats(context, app,didClose = false)
+            }
+
             removeOverlay(context)
         }
 
@@ -85,6 +92,7 @@ object OverlayBlocker {
 
     fun removeOverlay(context: Context) {
         countdownTimer?.cancel()
+
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         overlayView?.let {
             windowManager.removeView(it)

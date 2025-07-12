@@ -40,15 +40,10 @@
         android:layout_marginTop="24dp">
 
         <Button
-            android:id="@+id/btnAccessibility"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Enable Accessibility" />
-        <Button
             android:id="@+id/btnUsageStats"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Enable Accessibility" />
+            android:text="Enable UsageStats" />
 
         <Button
             android:id="@+id/btnOverlay"
